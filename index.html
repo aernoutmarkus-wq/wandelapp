@@ -442,7 +442,7 @@ function stopsAlong(lines, old) {
       }
       run += len;
     }
-    if (best < .15) { const o = had.get(l.id) || l; hits.push({id: l.id, name: l.name, type: l.type, cat: l.cat, lat: l.lat, lng: l.lng, km: +at.toFixed(1), wiki: l.wiki, wd: l.wd, desc: l.desc, site: l.site, facts: l.facts, info: o.info, url: o.url}); }
+    if (best < .25) { const o = had.get(l.id) || l; hits.push({off: Math.round(best * 100) * 10, id: l.id, name: l.name, type: l.type, cat: l.cat, lat: l.lat, lng: l.lng, km: +at.toFixed(1), wiki: l.wiki, wd: l.wd, desc: l.desc, site: l.site, facts: l.facts, info: o.info, url: o.url}); }
   }
   // naamloze landmarks van dezelfde soort die vlak na elkaar komen (een grafheuvelveld) worden één regel
   const out = [];
@@ -483,7 +483,7 @@ function drawStops(own) {
     const links = [s.url && /^https:\/\/[a-z-]+\.wiki(pedia|data)\.org\//.test(s.url) && [s.url, s.url.includes('wikidata') ? 'Wikidata' : 'Wikipedia'], s.site && /^https?:\/\//.test(s.site) && [s.site, 'Website'],
       !s.bare && !s.url && ['https://duckduckgo.com/?q=' + encodeURIComponent(s.name + ' ' + s.type), 'Zoek op internet'], osm && [osm, s.n > 1 ? 'Op de kaart (eerste)' : 'OpenStreetMap']].filter(Boolean);
     return `<li><div class="h"><span class="dot" style="background:${CATS[s.cat].c}"></span><b>${esc(s.name)}</b>${own ? `<span class="km">${km(s.km)}${s.kmEnd - s.km >= .2 ? '–' + km(s.kmEnd) : ''} km</span>` : ''}</div>
-      <div class="t">${esc([!s.bare && s.type, s.facts].filter(Boolean).join(' · '))}</div>
+      <div class="t">${esc([!s.bare && s.type, s.facts, s.n === 1 && s.off >= 80 && s.off + ' m van het pad'].filter(Boolean).join(' · '))}</div>
       ${info ? `<p>${esc(short(info))}</p>` : s.info === null ? '<p class="hint">Uitleg ophalen…</p>' : ''}
       <div class="l">${links.map(([u, n]) => `<a target="_blank" rel="noopener" href="${esc(u)}">${n}</a>`).join('')}</div></li>`;
   }).join('');
@@ -544,6 +544,34 @@ function weave(tour, cand, D, det = DET) {
   }
   return tour;
 }
+// Uitstapjes eruit. Ligt een hulppunt of landmark naast het doorgaande pad, dan loopt de routedienst erheen en dezelfde weg terug.
+// Zo'n stuk is te herkennen: rond het keerpunt is de lijn gespiegeld. Het punt schuift dan naar de plek waar het uitstapje aftakt;
+// een landmark die meer dan 150 m van het doorgaande pad ligt, vervalt als tussenpunt (hij blijft wel in het overzicht staan).
+function despur(p, line, loop) {
+  const same = (a, b) => Math.abs(a[0] - b[0]) < 3e-5 && Math.abs(a[1] - b[1]) < 5e-5, ll = q => ({lat: q[0], lng: q[1]}), drop = [];
+  let from = 0, changed = false;
+  for (let j = 1; j <= (loop ? p.length - 1 : p.length - 2); j++) {
+    const v = p[j]; let bi = -1, bd = Infinity;
+    for (let i = from; i < line.length; i++) { const d = dist(v, ll(line[i])); if (d < bd) { bd = d; bi = i; } }
+    if (bi < 0) continue;
+    from = bi;
+    let lo = bi, hi = bi, len = 0;
+    while (hi + 1 < line.length && same(line[hi + 1], line[bi])) hi++; // het keerpunt staat soms dubbel in de lijn
+    while (lo > 0 && same(line[lo - 1], line[bi])) lo--;
+    while (lo > 0 && hi + 1 < line.length && same(line[lo - 1], line[hi + 1])) { len += dist(ll(line[lo]), ll(line[lo - 1])); lo--; hi++; }
+    if (len < .03 || !(v.sk || v.lm)) continue;
+    if (v.lm && len > .15) drop.push(j); else { v.lat = line[lo][0]; v.lng = line[lo][1]; }
+    changed = true;
+  }
+  drop.reverse().forEach(j => p.splice(j, 1));
+  return changed;
+}
+// route berekenen en uitstapjes wegwerken, tot hij doorloopt
+async function settle() {
+  if (!await updateRoute(true)) return false;
+  for (let i = 0; i < 3 && despur(pts, route.line, $('loop').checked); i++) if (!await updateRoute(true)) return false;
+  return true;
+}
 let variant = 0, cands = [], candKey = '';
 $('plan').onclick = () => { variant = 0; plan(); };
 $('ander').onclick = () => { variant++; plan(); };
@@ -596,7 +624,9 @@ async function plan() {
         const tour = weave([S, ...shape(1).map((q, i) => ({...q, sk: i + 1})), E], cand, D, k), p = loop ? tour.slice(0, -1) : tour;
         for (let i = 0; i < 4; i++) {
           try {
-            const rt = parseRoute(await brouter(loop ? [...p, p[0]] : p)), lmw = p.reduce((a, x) => a + (x.lm ? LM.get(x.lm).w : 0), 0);
+            let rt = parseRoute(await brouter(loop ? [...p, p[0]] : p));
+            for (let n = 0; n < 2 && despur(p, rt.line, loop); n++) rt = parseRoute(await brouter(loop ? [...p, p[0]] : p));
+            const lmw = p.reduce((a, x) => a + (x.lm ? LM.get(x.lm).w : 0), 0);
             return {shape, pts: p, route: rt, score: rt.nature * 100 + Math.min(lmw, 12) * 2.5 - Math.abs(rt.km - D) / D * 50};
           } catch (err) { const x = p[err.via]; if (x && (x.sk || x.lm)) p.splice(err.via, 1); else return null; } // hulppunt te ver van een pad: zonder verder
         }
@@ -622,8 +652,9 @@ async function plan() {
         if (worst < 0) break;
         pts.splice(worst, 1);
       } else break;
-      if (!await updateRoute(true)) break;
+      if (!await settle()) break;
     }
+    for (let i = 0; i < 2 && despur(pts, route.line, loop); i++) if (!await updateRoute(true)) break;
     if (route) {
       map.fitBounds(L.latLngBounds(route.line), {padding: [30, 30]});
       const nr = cands.length > 1 ? `${loop ? 'Rondje' : 'Route'} ${variant % cands.length + 1} van ${cands.length}, de groenste eerst. ` : '';
