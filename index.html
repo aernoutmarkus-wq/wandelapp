@@ -300,7 +300,8 @@ map.on('click', e => {
   const p = {lat: e.latlng.lat, lng: e.latlng.lng}, loop = $('loop').checked;
   if (!pts.length) { pts.push(p); $('van').value = ''; return updateRoute(); }
   menu(p, [
-    !loop && [pts.length > 1 ? 'Loop door tot hier' : 'Eind hier', () => { $('naar').value = ''; pts.push(p); }],
+    // eind hier: van een rondje wordt het start → hier; bij een bestaande route verschuift het eind
+    ['Eind hier', () => { $('naar').value = ''; if (loop) pts = [pts[0], p]; else if (pts.length > 1) pts[pts.length - 1] = p; else pts.push(p); $('loop').checked = false; }],
     (loop || pts.length > 1) && ['Via dit punt', () => insert(p)],
     ['Start hier', () => { $('van').value = ''; pts[0] = p; }],
   ].filter(Boolean));
