@@ -215,11 +215,26 @@ $('wis').onclick = () => { pts = []; pendingEnd = null; $('van').value = $('naar
 // ---------- zoeken met aanvullen (Photon, gemaakt voor zoeken-tijdens-typen) ----------
 async function photon(q) {
   const c0 = map.getCenter(); // wat dicht bij het kaartbeeld ligt, komt bovenaan
-  const r = await fetch(`https://photon.komoot.io/api/?limit=6&bbox=-25,34,45,72&lat=${c0.lat.toFixed(2)}&lon=${c0.lng.toFixed(2)}&q=` + encodeURIComponent(q));
+  const r = await fetch(`https://photon.komoot.io/api/?limit=6&bbox=-25,34,45,72&lat=${c0.lat.toFixed(2)}&lon=${c0.lng.toFixed(2)}&q=` + encodeURIComponent(q), {signal: AbortSignal.timeout(2500)});
+  if (!r.ok) throw 0;
   return (await r.json()).features.map(f => {
     const p = f.properties, c = f.geometry.coordinates;
     return {lat: c[1], lng: c[0], ext: p.extent, label: [...new Set([p.name || [p.street, p.housenumber].filter(Boolean).join(' '), p.city, p.state, p.country].filter(Boolean))].join(', ')};
   });
+}
+// Aanvullen: eerst Photon; reageert die niet, dan vijf minuten lang Open-Meteo (alleen plaatsnamen, het dichtst bij het kaartbeeld eerst).
+let photonDown = 0;
+async function suggest(q) {
+  if (Date.now() > photonDown) try { return await photon(q); } catch (e) { photonDown = Date.now() + 3e5; }
+  const c0 = map.getCenter(), r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=40&language=nl&name=' + encodeURIComponent(q), {signal: AbortSignal.timeout(5000)});
+  return ((await r.json()).results || []).filter(x => x.latitude > 34 && x.latitude < 72 && x.longitude > -25 && x.longitude < 45)
+    .map(x => ({lat: x.latitude, lng: x.longitude, label: [...new Set([x.name, x.admin1, x.country].filter(Boolean))].join(', ')}))
+    .sort((a, b) => dist(c0, a) - dist(c0, b)).slice(0, 6);
+}
+// Zoeken op Enter of de zoekknop, als aanvullen niets opleverde: Nominatim, dat ook adressen kent
+async function lookup(q) {
+  const d = await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&viewbox=-25,72,45,34&bounded=1&accept-language=nl&q=' + encodeURIComponent(q), {signal: AbortSignal.timeout(8000)})).json();
+  return d.map(x => { const b = (x.boundingbox || []).map(Number), n = x.display_name.split(', '); return {lat: +x.lat, lng: +x.lon, ext: b.length === 4 ? [b[2], b[1], b[3], b[0]] : null, label: n.filter((s, i) => i < 2 || i === n.length - 1).join(', ')}; });
 }
 function ac(inp, onPick) {
   const ul = document.createElement('ul'); ul.hidden = true; inp.parentNode.appendChild(ul);
@@ -234,12 +249,14 @@ function ac(inp, onPick) {
   const search = async () => {
     const q = inp.value.trim(), my = ++n; lastQ = q;
     if (q.length < 3) { items = []; return close(); }
-    try { const res = await photon(q); if (my !== n) return; items = res; sel = -1; draw(); } catch (e) { items = []; close(); }
+    try { const res = await suggest(q); if (my !== n) return; items = res; sel = -1; draw(); } catch (e) { items = []; close(); }
   };
   const go = async () => { // Enter of de zoekknop: neem de gekozen of anders de eerste suggestie
     clearTimeout(timer);
-    if (inp.value.trim() !== lastQ || !items.length) await search();
-    if (items.length) pick(sel < 0 ? 0 : sel); else if (inp.value.trim()) status('Die plaats is in Europa niet te vinden.', 1);
+    const q = inp.value.trim();
+    if (q !== lastQ || !items.length) await search();
+    if (!items.length && q) try { items = await lookup(q); sel = -1; } catch (e) { return status('De zoekdiensten reageren niet. Klik het punt op de kaart, of probeer het zo nog eens.', 1); }
+    if (items.length) pick(sel < 0 ? 0 : sel); else if (q) status('Die plaats is in Europa niet te vinden.', 1);
   };
   inp.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 250); });
   inp.addEventListener('keydown', e => {
