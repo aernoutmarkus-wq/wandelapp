@@ -39,7 +39,8 @@ button:disabled{opacity:.5;cursor:default}
 .chip.on{background:var(--green);border-color:var(--green);color:#fff}
 #kms{gap:4px;flex-wrap:nowrap}
 #kms #km{width:58px;margin-left:2px}
-#hier{flex:none;width:38px;padding-left:0;padding-right:0;font-size:17px;line-height:1.2}
+#hier{display:flex;gap:7px;align-items:center;justify-content:center;width:100%;margin-top:6px;color:#1d4ed8;font-weight:600}
+.locbtn{display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;color:#1d4ed8;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 #naarbox{margin-top:6px}
 #heeft>*,#routebits>*{margin-top:8px}
 #prof{display:block;width:100%;height:64px;background:var(--card);border:1px solid var(--line);border-radius:6px;touch-action:pan-y;cursor:crosshair}
@@ -109,7 +110,7 @@ ol,ul{margin:4px 0 0;padding:0;list-style:none}
   button.primary{padding:13px}
   .tabs button,.seg button{padding:10px 4px;font-size:14px}
   .chip{padding:8px 13px}
-  #hier{width:46px}
+  .locbtn{width:46px;height:46px}
   label.chk{padding:6px 0}
   .ac li{padding:12px 11px;font-size:15px}
   .leaflet-popup-content button{padding:10px 12px}
@@ -128,7 +129,8 @@ ol,ul{margin:4px 0 0;padding:0;list-style:none}
   <section id="tab-plan">
     <div class="seg" id="mode"><button type="button" data-loop="1">Rondje</button><button type="button" data-loop="0">Van A naar B</button></div>
     <input type="checkbox" id="loop" hidden>
-    <div class="row"><div class="ac"><input type="text" id="van" placeholder="Start: plaats of adres" autocomplete="off" enterkeyhint="search"></div><button type="button" id="hier" title="Start waar ik nu sta" aria-label="Start waar ik nu sta">◎</button></div>
+    <div class="ac"><input type="text" id="van" placeholder="Start: plaats of adres" autocomplete="off" enterkeyhint="search"></div>
+    <button type="button" id="hier"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10.5l7.2 2.3L12.5 20z" fill="currentColor"/></svg>Start vanaf mijn locatie</button>
     <div class="ac" id="naarbox"><input type="text" id="naar" placeholder="Eind: plaats of adres" autocomplete="off" enterkeyhint="search"></div>
     <div class="row wrap" id="kms" style="margin-top:8px"><button type="button" class="chip" data-km="5">5</button><button type="button" class="chip" data-km="10">10</button><button type="button" class="chip" data-km="15">15</button><button type="button" class="chip" data-km="20">20</button><button type="button" class="chip" data-km="25">25</button><input type="number" id="km" min="2" max="120" value="15" inputmode="numeric" aria-label="Afstand in km"> km</div>
     <label class="chk" style="margin-top:6px"><input type="checkbox" id="onv" checked> Natuur en onverhard waar het kan</label>
@@ -147,7 +149,7 @@ ol,ul{margin:4px 0 0;padding:0;list-style:none}
       <div class="row wrap"><button id="ander">Ander rondje</button><button id="keer">Keer om</button><button id="bewaar">Bewaar</button><button id="wis">Wissen</button></div>
       <details><summary>Meer: offline kaart, GPX, link</summary><div class="row wrap"><button id="offl">Kaart offline</button><button id="gpx">GPX</button><button id="deel">Link</button><button id="undo">Laatste punt weg</button></div></details>
     </div>
-    <p class="hint" id="uitleg">Typ een startplaats, tik op ◎ voor waar je nu staat, of tik op de kaart. Kies de afstand; de app zoekt het groenste rondje. Bijsturen: tik op de kaart of op een punt, of sleep een punt.</p>
+    <p class="hint" id="uitleg">Typ een startplaats, tik op "Start vanaf mijn locatie", of tik op de kaart. Kies de afstand; de app zoekt het groenste rondje. Bijsturen: tik op de kaart of op een punt, of sleep een punt.</p>
   </section>
 
   <section id="tab-bekend" hidden>
@@ -232,21 +234,39 @@ map.setView([v[0], v[1]], v[2]);
 map.on('moveend', save);
 const knownLayer = L.layerGroup().addTo(map), lineLayer = L.layerGroup().addTo(map), lmLayer = L.layerGroup().addTo(map), ptLayer = L.layerGroup().addTo(map);
 
+// ---------- je locatie ----------
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function locErr(e) {
+  if (!e || e.code === 1) return IOS
+    ? 'De app krijgt je locatie niet. Zet hem aan: Instellingen › Privacy en beveiliging › Locatievoorzieningen (aan) › Safari-websites › "Bij gebruik van app". Sluit de app daarna en open hem opnieuw.'
+    : 'De app krijgt je locatie niet. Zet hem aan: houd het app-icoon ingedrukt › App-info (of in Chrome: ⋮ › Instellingen › Site-instellingen) › Locatie › Toestaan. Controleer ook of Locatie aan staat in je snelle instellingen.';
+  return e.code === 3 ? 'Nog geen gps-signaal. Buiten gaat het meestal sneller; probeer het zo nog eens.' : 'Je telefoon weet niet waar je bent. Staat Locatie aan?';
+}
+// eerst nauwkeurig (gps); lukt dat niet op tijd, dan grof (wifi, zendmasten)
+function locate(ok) {
+  if (!navigator.geolocation || !isSecureContext) return status('Deze browser geeft geen locatie.', 1);
+  status('Locatie zoeken…');
+  const got = pos => { status(''); const p = {lat: pos.coords.latitude, lng: pos.coords.longitude}; showHere(p); ok(p, pos.coords.accuracy); };
+  navigator.geolocation.getCurrentPosition(got, e => e.code === 1 ? status(locErr(e), 1)
+    : navigator.geolocation.getCurrentPosition(got, e2 => status(locErr(e2), 1), {enableHighAccuracy: false, timeout: 20000, maximumAge: 600000}),
+    {enableHighAccuracy: true, timeout: 12000, maximumAge: 30000});
+}
+let here;
+function showHere(p) { if (watch !== null) return; if (here) here.remove(); here = L.marker(p, {icon: hereIcon(null), interactive: false, keyboard: false, zIndexOffset: 1000}).addTo(map); }
 const Loc = L.Control.extend({options: {position: 'topright'}, onAdd() {
-  const b = L.DomUtil.create('button'); b.textContent = '◎'; b.title = 'Waar ben ik'; b.style.cssText = 'width:34px;height:34px;font-size:18px;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.3)';
-  L.DomEvent.disableClickPropagation(b); b.onclick = () => { if (watch !== null) { follow = true; if (here) map.panTo(here.getLatLng()); } else map.locate({setView: true, maxZoom: 15}); }; return b;
+  const b = L.DomUtil.create('button', 'locbtn'); b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10.5l7.2 2.3L12.5 20z" fill="currentColor"/></svg>'; b.title = b.ariaLabel = 'Mijn locatie';
+  L.DomEvent.disableClickPropagation(b);
+  b.onclick = () => { if (watch !== null) { follow = true; if (here) map.panTo(here.getLatLng()); } else locate(p => map.setView(p, Math.max(map.getZoom(), 15))); };
+  return b;
 }});
 new Loc().addTo(map);
-let here;
-map.on('locationfound', e => { if (here) here.remove(); here = L.circleMarker(e.latlng, {radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1, interactive: false}).addTo(map); });
-map.on('locationerror', () => status('Je locatie is niet beschikbaar.', 1));
 
 let toastT;
 function status(t, err) { // in het paneel, en op de telefoon als melding over de kaart (het paneel is daar vaak dicht)
   $('status').textContent = t || ''; $('status').className = err ? 'err' : '';
   const el = $('toast'), busy = /…( \d+%)?$/.test(t || '');
   clearTimeout(toastT); el.hidden = !t; el.textContent = t || ''; el.className = err ? 'err' : busy ? 'busy' : '';
-  if (t && !busy) toastT = setTimeout(() => el.hidden = true, err ? 8000 : 6000);
+  if (t && !busy) toastT = setTimeout(() => el.hidden = true, err ? Math.max(8000, t.length * 70) : 6000);
 }
 
 // ---------- routepunten ----------
@@ -363,12 +383,7 @@ function setStart(p) {
   pendingEnd = null; setTab('plan'); fitPts(); updateRoute();
 }
 ac($('van'), it => setStart({lat: it.lat, lng: it.lng}));
-$('hier').onclick = () => { // start waar je nu staat
-  if (!navigator.geolocation) return status('Dit apparaat geeft geen locatie.', 1);
-  status('Locatie zoeken…');
-  navigator.geolocation.getCurrentPosition(pos => { status(''); $('van').value = 'Waar ik nu sta'; setStart({lat: pos.coords.latitude, lng: pos.coords.longitude}); },
-    e => status(e.code === 1 ? 'Geen toestemming voor je locatie. Sta die toe in de instellingen van je browser.' : 'Je locatie is niet beschikbaar.', 1), {enableHighAccuracy: true, timeout: 15000, maximumAge: 30000});
-};
+$('hier').onclick = () => locate(p => { $('van').value = 'Mijn locatie'; setStart(p); }); // start waar je nu staat
 // op de telefoon: tijdens het typen krijgt het paneel het hele scherm, zodat de suggesties boven het toetsenbord blijven
 $('panel').addEventListener('focusin', e => { if (e.target.type === 'text' && innerWidth <= 720) { $('panel').classList.remove('min'); document.body.classList.add('typing'); } });
 $('panel').addEventListener('focusout', () => { if (document.body.classList.contains('typing')) { document.body.classList.remove('typing'); map.invalidateSize({animate: false}); } });
@@ -1011,7 +1026,7 @@ function startFollow() {
   if (watch !== null) return;
   follow = true; lastAlong = 0; hdg = prevFix = null; offN = 0; wasOff = arrived = false; told = new Set(); document.body.classList.add('volgt');
   $('volgbar').hidden = false; $('volgbar').classList.remove('off'); $('volgtxt').textContent = 'Locatie zoeken…';
-  watch = navigator.geolocation.watchPosition(onFix, e => { $('volgtxt').textContent = e.code === 1 ? 'Geen toestemming voor je locatie.' : 'Nog geen gps-signaal.'; }, {enableHighAccuracy: true, maximumAge: 5000, timeout: 30000});
+  watch = navigator.geolocation.watchPosition(onFix, e => { $('volgtxt').textContent = e.code === 1 ? 'Geen toestemming voor je locatie.' : 'Nog geen gps-signaal.'; if (e.code === 1) status(locErr(e), 1); }, {enableHighAccuracy: true, maximumAge: 5000, timeout: 30000});
   wake(); drawPts(); nativeZoom(15);
   if (innerWidth <= 720) { $('panel').classList.add('min'); setTimeout(() => map.invalidateSize(), 50); }
 }
