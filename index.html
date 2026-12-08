@@ -23,7 +23,7 @@ button:disabled{opacity:.5;cursor:default}
 .row{display:flex;gap:6px;align-items:center}
 .row.wrap{flex-wrap:wrap}
 .tabs{display:flex;margin:12px 0 4px;border:1px solid var(--line);border-radius:7px;overflow:hidden}
-.tabs button{flex:1;border:0;border-radius:0;background:var(--card);color:var(--mute)}
+.tabs button{flex:auto;padding:7px 4px;font-size:13px;white-space:nowrap;border:0;border-radius:0;background:var(--card);color:var(--mute)}
 .tabs button.on{background:var(--green);color:#fff}
 label.chk{display:flex;gap:7px;align-items:center;padding:2px 0;cursor:pointer}
 .dot{width:10px;height:10px;border-radius:50%;flex:none;border:1px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
@@ -38,7 +38,9 @@ label.chk{display:flex;gap:7px;align-items:center;padding:2px 0;cursor:pointer}
 ol,ul{margin:4px 0 0;padding:0;list-style:none}
 #onderweg li{display:flex;gap:8px;align-items:center;padding:3px 0}
 #onderweg small,#routes small{color:var(--mute)}
-#routes li{padding:7px 9px;margin-top:5px;background:var(--card);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+#mijn small{color:var(--mute)}
+#mijn li button{float:right;padding:0 7px;margin-left:6px}
+#routes li,#mijn li{padding:7px 9px;margin-top:5px;background:var(--card);border:1px solid var(--line);border-radius:6px;cursor:pointer}
 #routes li.on{border-color:var(--known);box-shadow:inset 3px 0 0 var(--known)}
 .badge{display:inline-block;font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;background:#e8ece6;color:var(--mute);margin-right:5px}
 .pt{background:var(--route);color:#fff;border:2px solid #fff;border-radius:50%;width:22px;height:22px;text-align:center;font:700 11px/18px system-ui;box-shadow:0 1px 3px rgba(0,0,0,.4)}
@@ -71,17 +73,17 @@ ol,ul{margin:4px 0 0;padding:0;list-style:none}
   <h1>Wandelen</h1>
   <form id="zoek" class="row"><div class="ac"><input type="text" id="plaats" placeholder="Ga naar plaats of gebied" autocomplete="off"></div><button>Zoek</button></form>
 
-  <div class="tabs"><button data-tab="plan" class="on">Uitstippelen</button><button data-tab="bekend">Bekende routes</button></div>
+  <div class="tabs"><button data-tab="plan" class="on">Uitstippelen</button><button data-tab="bekend">Bekende routes</button><button data-tab="mijn">Bewaard</button></div>
 
   <section id="tab-plan">
     <div class="ac"><input type="text" id="van" placeholder="Start: plaats of adres" autocomplete="off"></div>
     <div class="ac"><input type="text" id="naar" placeholder="Eind: plaats of adres" autocomplete="off"></div>
-    <p class="hint">Of klik op de kaart voor een startpunt en daarna voor meer punten. Sleep een punt om het te verplaatsen; klik erop om het te verwijderen.</p>
+    <p class="hint">Kies een startpunt (zoek hierboven of klik op de kaart), vul de afstand in en laat een rondje maken. Meer punten klikken kan ook; sleep een punt om het te verplaatsen, klik erop om het te verwijderen.</p>
     <label class="chk"><input type="checkbox" id="loop"> Rondwandeling, terug naar start</label>
     <label class="chk"><input type="checkbox" id="onv" checked> Onverhard waar het kan (iets langer)</label>
     <div class="row" style="margin-top:6px">Ongeveer <input type="number" id="km" min="2" max="120" value="15"> km</div>
     <button class="primary" id="plan" style="margin-top:10px">Stippel uit langs landmarks</button>
-    <div class="row wrap" style="margin-top:6px"><button id="undo">Laatste punt weg</button><button id="wis">Wissen</button><button id="gpx">GPX</button><button id="deel">Link</button></div>
+    <div class="row wrap" style="margin-top:6px"><button id="ander">Ander rondje</button><button id="bewaar">Bewaar</button><button id="undo">Laatste punt weg</button><button id="wis">Wissen</button><button id="gpx">GPX</button><button id="deel">Link</button></div>
     <button id="volg" style="margin-top:6px;width:100%">Volg deze route met gps</button>
     <div id="status"></div>
     <div id="stats" hidden>
@@ -93,12 +95,18 @@ ol,ul{margin:4px 0 0;padding:0;list-style:none}
   </section>
 
   <section id="tab-bekend" hidden>
-    <p class="hint">Gemarkeerde langeafstandspaden uit OpenStreetMap: GR's, LAW's, E-paden en streekpaden.</p>
+    <p class="hint">GR's, LAW's, E-paden en streekpaden. Klik op een gekleurde lijn op de kaart om die route te kiezen, of zoek op naam.</p>
     <form id="rzoek" class="row"><input type="text" id="rq" placeholder="Naam of nummer, bv. GR 5"><button>Zoek</button></form>
     <button id="inbeeld" style="margin-top:6px;width:100%">Routes in dit kaartbeeld</button>
     <div id="rstatus" class="hint"></div>
-    <div class="row" id="ractions" hidden><button id="rvolg">Volg</button><button id="rgpx">GPX</button><button id="rweg">Verberg</button></div>
+    <div class="row" id="ractions" hidden><button id="rvolg">Volg met gps</button><button id="rbewaar">Bewaar</button><button id="rgpx">GPX</button><button id="rweg">Verberg</button></div>
     <ul id="routes"></ul>
+  </section>
+
+  <section id="tab-mijn" hidden>
+    <p class="hint" id="mijnleeg">Nog niets bewaard. Maak een route en druk op "Bewaar".</p>
+    <ul id="mijn"></ul>
+    <p class="hint">Bewaarde routes staan in deze browser, op dit apparaat.</p>
   </section>
 
   <h2>Landmarks</h2>
@@ -133,10 +141,12 @@ let pts = saved.pts || [];          // [{lat,lng,lm?}]
 let cats = saved.cats || {graf: 1, arch: 1, ruine: 1, gebouw: 1, natuur: 1};
 let route = null, known = null, tab = 'plan', seq = 0;
 const LM = new Map(), TOWNS = new Map();
-$('loop').checked = !!saved.loop;
+$('loop').checked = saved.loop !== false;
 if (saved.km) $('km').value = saved.km;
 if (saved.onv === false) $('onv').checked = false;
 function save() {
+  $('plan').textContent = $('loop').checked ? `Maak een rondje van ${+$('km').value || 15} km` : 'Stippel uit langs landmarks';
+  $('ander').hidden = !$('loop').checked;
   try {
     const c = map.getCenter();
     localStorage.setItem('wandel', JSON.stringify({pts: pts.map(p => ({lat: p.lat, lng: p.lng})), cats, loop: $('loop').checked, onv: $('onv').checked, km: +$('km').value, view: [c.lat, c.lng, map.getZoom()]}));
@@ -176,7 +186,7 @@ function drawPts() {
     m.on('click', () => { if (watch !== null) return; stale(); pts.splice(i, 1); updateRoute(); });
   });
 }
-map.on('click', e => { if (tab !== 'plan' || watch !== null) return; /* tijdens het volgen verandert een tik op de kaart niets */ pts.push({lat: e.latlng.lat, lng: e.latlng.lng}); updateRoute(); });
+map.on('click', e => { if (watch !== null) return; /* tijdens het volgen verandert een tik op de kaart niets */ if (tab === 'bekend') return pickKnown(e.latlng); if (tab !== 'plan') return; pts.push({lat: e.latlng.lat, lng: e.latlng.lng}); updateRoute(); });
 $('loop').onchange = $('onv').onchange = () => updateRoute();
 $('km').onchange = save;
 $('undo').onclick = () => { pts.pop(); $('naar').value = ''; if (!pts.length) $('van').value = ''; updateRoute(); };
@@ -277,7 +287,7 @@ async function updateRoute(auto) {
     return route;
   } catch (e) {
     if (my !== seq) return null;
-    if (auto && e.via > 0 && e.via < pts.length && pts[e.via].lm) { pts.splice(e.via, 1); return updateRoute(auto); }
+    if (auto && e.via > 0 && e.via < pts.length && (pts[e.via].lm || pts[e.via].sk)) { pts.splice(e.via, 1); return updateRoute(auto); }
     status(e.via != null ? `Punt ${e.via || 'S'} ligt te ver van een pad. Versleep of verwijder het.` : 'Geen route gevonden: ' + e.message, 1);
     return null;
   }
@@ -305,7 +315,7 @@ function showRoute() {
 // gratis dienst, dus wisselend bereikbaar: alle servers tegelijk, het eerste bruikbare antwoord wint
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 async function overpass(q) {
-  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 60000);
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
   try {
     return await Promise.any(OVERPASS.map(async u => {
       const r = await fetch(u, {method: 'POST', body: 'data=' + encodeURIComponent(q), headers: {'Content-Type': 'application/x-www-form-urlencoded'}, signal: stop.signal});
@@ -401,10 +411,40 @@ function showOnderweg() {
   hits.forEach(([, l], i) => el.children[i].onclick = () => map.setView(l, Math.max(map.getZoom(), 15)));
 }
 
-// ---------- automatisch uitstippelen langs landmarks ----------
-$('plan').onclick = async () => {
+// ---------- automatisch uitstippelen: rondje van N km, of van A naar B, langs landmarks ----------
+const offset = (p, km, brg) => ({lat: p.lat + km * Math.cos(brg) / 110.57, lng: p.lng + km * Math.sin(brg) / (111.32 * Math.cos(p.lat * rad))});
+// landmarks in de volgorde vlechten: steeds de beste verhouding tussen waarde en omweg, zolang de afstand het toelaat
+function weave(tour, cand, D) {
+  let len = 0; for (let i = 0; i + 1 < tour.length; i++) len += dist(tour[i], tour[i + 1]) * DET;
+  while (tour.length < 22) {
+    let best = null;
+    for (const c of cand) {
+      if (c.used) continue;
+      for (let i = 0; i + 1 < tour.length; i++) {
+        const add = (dist(tour[i], c) + dist(c, tour[i + 1]) - dist(tour[i], tour[i + 1])) * DET;
+        if (len + add <= D && (!best || c.w / (add + .4) > best.sc)) best = {c, i, add, sc: c.w / (add + .4)};
+      }
+    }
+    if (!best) break;
+    tour.splice(best.i + 1, 0, {lat: best.c.lat, lng: best.c.lng, lm: best.c.id}); len += best.add;
+    for (const c of cand) if (dist(c, best.c) < .25) c.used = 1; // een groep hunebedden is één stop
+  }
+  cand.forEach(c => delete c.used);
+  for (let improved = true; improved;) { // 2-opt: kruisingen eruit
+    improved = false;
+    for (let i = 1; i < tour.length - 2; i++) for (let j = i + 1; j < tour.length - 1; j++)
+      if (dist(tour[i - 1], tour[j]) + dist(tour[i], tour[j + 1]) < dist(tour[i - 1], tour[i]) + dist(tour[j], tour[j + 1]) - 1e-6) {
+        tour.splice(i, j - i + 1, ...tour.slice(i, j + 1).reverse()); improved = true;
+      }
+  }
+  return tour;
+}
+let variant = 0;
+$('plan').onclick = () => { variant = 0; plan(); };
+$('ander').onclick = () => { variant++; plan(); };
+async function plan() {
   const loop = $('loop').checked;
-  if (!pts.length) return status('Klik eerst een startpunt op de kaart.', 1);
+  if (!pts.length) return status('Kies eerst een startpunt: zoek een plaats of klik op de kaart.', 1);
   if (!loop && pts.length < 2) return status('Zet ook een eindpunt, of kies rondwandeling.', 1);
   const S = {lat: pts[0].lat, lng: pts[0].lng}, E = loop ? S : {lat: pts.at(-1).lat, lng: pts.at(-1).lng};
   let D = +$('km').value || 15; const direct = dist(S, E) * DET;
@@ -412,60 +452,61 @@ $('plan').onclick = async () => {
   const r = loop ? D / 2 / DET : Math.max(1.5, (D - direct) / 2 / DET + 1), dLat = r / 110.57, dLng = r / (111.32 * Math.cos(S.lat * rad));
   const s = Math.min(S.lat, E.lat) - dLat, n = Math.max(S.lat, E.lat) + dLat, w = Math.min(S.lng, E.lng) - dLng, e = Math.max(S.lng, E.lng) + dLng;
   if ((n - s) * (e - w) > .8) return status('Dat gebied is te groot om in één keer op landmarks te doorzoeken. Kies een kortere afstand.', 1);
-  $('plan').disabled = true; status('Landmarks zoeken…');
+  $('plan').disabled = $('ander').disabled = true; status('Landmarks zoeken…');
   try {
-    await loadLandmarks(s, w, n, e);
+    let lmOk = true;
+    try { await loadLandmarks(s, w, n, e); } catch (err) { if (!loop) throw err; lmOk = false; } // een rondje kan ook zonder landmarks
     const cand = shown().filter(l => l.lat > s && l.lat < n && l.lng > w && l.lng < e);
-    let tour = [S, E], len = direct;
-    while (tour.length < 20) {
-      let best = null;
-      for (const c of cand) {
-        if (c.used) continue;
-        for (let i = 0; i + 1 < tour.length; i++) {
-          const add = (dist(tour[i], c) + dist(c, tour[i + 1]) - dist(tour[i], tour[i + 1])) * DET;
-          if (len + add <= D && (!best || c.w / (add + .4) > best.sc)) best = {c, i, add, sc: c.w / (add + .4)};
-        }
+    let found = 0;
+    if (loop) {
+      // geraamte: een vierkant door het startpunt, gericht naar waar het meest te zien is; "Ander rondje" neemt de volgende richting
+      const R0 = D * .85 / (4 * Math.SQRT2 * DET);
+      const score = b => { const c = offset(S, R0, b); return cand.reduce((a, l) => a + (Math.abs(dist(c, l) - R0) < R0 * .35 ? l.w : 0), 0); };
+      const brg = [...Array(8).keys()].map(k => k * Math.PI / 4).map(b => [score(b), b]).sort((x, y) => y[0] - x[0])[variant % 8][1];
+      const corner = (R, q) => offset(offset(S, R, brg), R, brg + Math.PI + q * Math.PI / 2);
+      const tour = weave([S, ...[1, 2, 3].map(q => ({...corner(R0, q), sk: q})), S], cand, D);
+      found = tour.filter(p => p.lm).length;
+      pts = tour.slice(0, -1);
+      for (let k = 0, f = 1; k < 3; k++) { // lengte bijsturen: het geraamte groter of kleiner tot de afstand klopt
+        status('Rondje berekenen…');
+        const rt = await updateRoute(true);
+        if (!rt || Math.abs(rt.km - D) < D * .12) break;
+        f *= Math.max(.5, Math.min(1.8, D / rt.km));
+        pts.forEach(p => p.sk && Object.assign(p, corner(R0 * f, p.sk)));
       }
-      if (!best) break;
-      tour.splice(best.i + 1, 0, {lat: best.c.lat, lng: best.c.lng, lm: best.c.id}); len += best.add;
-      for (const c of cand) if (dist(c, best.c) < .25) c.used = 1; // een groep hunebedden is één stop
-    }
-    cand.forEach(c => delete c.used);
-    for (let improved = true; improved;) { // 2-opt: kruisingen eruit
-      improved = false;
-      for (let i = 1; i < tour.length - 2; i++) for (let j = i + 1; j < tour.length - 1; j++)
-        if (dist(tour[i - 1], tour[j]) + dist(tour[i], tour[j + 1]) < dist(tour[i - 1], tour[i]) + dist(tour[j], tour[j + 1]) - 1e-6) {
-          tour.splice(i, j - i + 1, ...tour.slice(i, j + 1).reverse()); improved = true;
-        }
-    }
-    const found = tour.length - 2;
-    pts = loop ? tour.slice(0, -1) : tour;
-    for (let k = 0; k < 6; k++) { // te lang uitgevallen: de duurste omweg eruit
-      const rt = await updateRoute(true);
-      if (!rt || rt.km <= D * 1.2) break;
-      const P = loop ? [...pts, pts[0]] : pts; let worst = -1, ws = 0;
-      pts.forEach((p, i) => { if (!p.lm) return; const sc = (dist(P[i - 1], p) + dist(p, P[i + 1]) - dist(P[i - 1], P[i + 1])) / LM.get(p.lm).w; if (sc >= ws) { ws = sc; worst = i; } });
-      if (worst < 0) break; pts.splice(worst, 1);
+    } else {
+      const tour = weave([S, E], cand, D);
+      found = tour.length - 2;
+      pts = tour;
+      for (let k = 0; k < 6; k++) { // te lang uitgevallen: de duurste omweg eruit
+        const rt = await updateRoute(true);
+        if (!rt || rt.km <= D * 1.2) break;
+        let worst = -1, ws = 0;
+        pts.forEach((p, i) => { if (!p.lm) return; const sc = (dist(pts[i - 1], p) + dist(p, pts[i + 1]) - dist(pts[i - 1], pts[i + 1])) / LM.get(p.lm).w; if (sc >= ws) { ws = sc; worst = i; } });
+        if (worst < 0) break; pts.splice(worst, 1);
+      }
     }
     if (route) {
-      const b = L.latLngBounds(route.line); map.fitBounds(b, {padding: [30, 30]});
-      status(found ? '' : 'Geen landmarks gevonden binnen deze afstand; dit is de kale route.');
+      map.fitBounds(L.latLngBounds(route.line), {padding: [30, 30]});
+      status(found ? '' : !lmOk ? 'De landmarkdienst reageert niet; dit is een rondje zonder landmarks.' : loop ? 'Geen landmarks in de buurt; dit is een rondje zonder.' : 'Geen landmarks gevonden binnen deze afstand; dit is de kale route.');
     }
   } catch (e) { status(e.message, 1); }
-  $('plan').disabled = false;
-};
+  $('plan').disabled = $('ander').disabled = false;
+}
 
 // ---------- bekende routes (Waymarked Trails) ----------
 const WMT = 'https://hiking.waymarkedtrails.org/api/v1/', M = 20037508.34;
 const toM = (lat, lng) => [lng / 180 * M, Math.log(Math.tan((90 + lat) * rad / 2)) / rad / 180 * M];
 const toLL = c => [Math.atan(Math.sinh(c[1] / 6378137)) / rad, c[0] / M * 180];
 const GROUP = {INT: 'Internationaal', NAT: 'Nationaal', REG: 'Regionaal'};
-async function listRoutes(url, leeg) {
+async function listRoutes(url, leeg, picked) {
   $('rstatus').textContent = 'Zoeken…'; $('routes').innerHTML = '';
   try {
     const d = await (await fetch(WMT + url)).json();
     const res = (d.results || []).filter(r => GROUP[r.group]);
-    $('rstatus').textContent = res.length ? '' : leeg;
+    $('rstatus').textContent = !res.length ? leeg : picked && res.length > 1 ? `Hier lopen ${res.length} routes. Kies er een uit de lijst.` : '';
+    if (picked && res.length > 1 && $('panel').classList.contains('min')) { $('panel').classList.remove('min'); setTimeout(() => map.invalidateSize(), 50); }
+    setTimeout(() => { if (picked && res.length === 1) loadKnown(res[0], $('routes').firstChild, false); });
     for (const r of res) {
       const li = document.createElement('li'), b = document.createElement('span'), s = document.createElement('small');
       b.className = 'badge'; b.textContent = GROUP[r.group];
@@ -481,6 +522,11 @@ $('inbeeld').onclick = () => {
   const b = map.getBounds(), a = toM(b.getSouth(), b.getWest()), c = toM(b.getNorth(), b.getEast());
   listRoutes(`list/by_area?limit=40&bbox=${a[0].toFixed(0)},${a[1].toFixed(0)},${c[0].toFixed(0)},${c[1].toFixed(0)}`, 'Geen langeafstandspaden in dit kaartbeeld.');
 };
+// klik op de kaart: welke routes lopen hier (binnen een vingerbreedte van het klikpunt)
+function pickKnown(ll) {
+  const c = toM(ll.lat, ll.lng), t = 14 * 2 * M / 2 ** (map.getZoom() + 8);
+  listRoutes(`list/by_area?limit=20&bbox=${(c[0] - t).toFixed(0)},${(c[1] - t).toFixed(0)},${(c[0] + t).toFixed(0)},${(c[1] + t).toFixed(0)}`, 'Hier loopt geen langeafstandspad. Klik op een gekleurde lijn.', true);
+}
 function collect(o, out) {
   if (!o || typeof o !== 'object') return;
   if (o.geometry && o.geometry.coordinates) {
@@ -495,22 +541,66 @@ function collect(o, out) {
   }
   for (const k in o) if (k !== 'tags') collect(o[k], out);
 }
-async function loadKnown(r, li) {
+function showKnown(k, fit) {
+  known = k; knownLayer.clearLayers();
+  const pl = L.polyline(k.segs, {color: '#1d4ed8', weight: 5, opacity: .85, interactive: false}).addTo(knownLayer);
+  if (fit) map.fitBounds(pl.getBounds(), {padding: [30, 30]});
+  $('rstatus').textContent = k.name + (k.km ? ' · ' + k.km + ' km' : '') + '. Met "Volg met gps" loop je hem.';
+  $('ractions').hidden = false; showOnderweg();
+}
+async function loadKnown(r, li, fit = true) {
   $('rstatus').textContent = 'Route laden…';
   try {
     const d = await (await fetch(`${WMT}details/${r.type}/${r.id}`)).json(), segs = [];
     collect(d.route, segs);
     if (!segs.length) throw 0;
-    known = {name: d.name || d.ref || 'route', segs};
-    knownLayer.clearLayers();
-    const pl = L.polyline(segs, {color: '#1d4ed8', weight: 4, opacity: .85, interactive: false}).addTo(knownLayer);
-    map.fitBounds(pl.getBounds(), {padding: [30, 30]});
     [...$('routes').children].forEach(c => c.classList.toggle('on', c === li));
-    const km = d.route && d.route.length ? Math.round(d.route.length / 1000) + ' km. ' : '';
-    $('rstatus').textContent = km + 'Zoom in en laad landmarks om te zien wat er langs ligt.';
-    $('ractions').hidden = false; showOnderweg();
+    showKnown({name: d.name || d.ref || 'route', segs, r: {type: r.type, id: r.id}, km: d.route && d.route.length ? Math.round(d.route.length / 1000) : 0}, fit);
   } catch (e) { $('rstatus').textContent = 'Deze route laat zich nu niet laden.'; }
 }
+
+// ---------- bewaarde routes (in deze browser) ----------
+let mine = []; try { mine = JSON.parse(localStorage.getItem('wandel-saved')) || []; } catch (e) {}
+function storeMine() { try { localStorage.setItem('wandel-saved', JSON.stringify(mine)); return true; } catch (e) { return false; } }
+const r5 = p => [+p[0].toFixed(5), +p[1].toFixed(5), ...(p[2] != null ? [p[2]] : [])];
+function addMine(m, say) {
+  mine.unshift({...m, date: new Date().toISOString().slice(0, 10)});
+  if (!storeMine()) { mine.shift(); return say('De opslag van deze browser is vol. Verwijder eerst een bewaarde route.'); }
+  drawMine(); say('Bewaard. Je vindt hem terug onder "Bewaard".');
+}
+function drawMine() {
+  const ul = $('mijn'); ul.innerHTML = ''; $('mijnleeg').hidden = !!mine.length;
+  mine.forEach((m, i) => {
+    const li = document.createElement('li'), x = document.createElement('button'), b = document.createElement('span'), s = document.createElement('small');
+    x.textContent = '×'; x.title = 'Verwijderen';
+    x.onclick = e => { e.stopPropagation(); if (confirm(`"${m.name}" verwijderen?`)) { mine.splice(i, 1); storeMine(); drawMine(); } };
+    b.className = 'badge'; b.textContent = m.kind === 'known' ? 'Bekend' : m.loop ? 'Rondje' : 'A naar B';
+    s.textContent = (m.km ? String(m.km).replace('.', ',') + ' km · ' : '') + m.date;
+    li.append(x, b, document.createTextNode(m.name), document.createElement('br'), s);
+    li.onclick = () => openMine(m);
+    ul.appendChild(li);
+  });
+}
+function openMine(m) {
+  if (m.kind === 'known') { setTab('bekend'); return m.segs ? showKnown({name: m.name, segs: m.segs, r: m.r, km: m.km}, true) : loadKnown(m.r, null); }
+  pts = m.pts.map(p => ({...p})); $('loop').checked = m.loop; $('onv').checked = m.onv; route = m.route;
+  $('van').value = $('naar').value = '';
+  setTab('plan'); drawPts(); drawLine(); keep(route); save(); showRoute(); status('');
+  map.fitBounds(L.latLngBounds(route.line), {padding: [30, 30]});
+}
+$('bewaar').onclick = () => {
+  if (!route) return status('Er is nog geen route om te bewaren.', 1);
+  const loop = $('loop').checked, plek = $('van').value.split(',')[0];
+  const name = prompt('Naam voor deze route:', (loop ? 'Rondje ' : 'Wandeling ') + route.km.toFixed(0) + ' km' + (plek ? ' ' + plek : ''));
+  if (name) addMine({kind: 'plan', name, km: +route.km.toFixed(1), pts: pts.map(p => ({lat: p.lat, lng: p.lng})), loop, onv: $('onv').checked, route: {...route, line: route.line.map(r5)}}, t => status(t));
+};
+$('rbewaar').onclick = () => {
+  if (!known) return;
+  // korte en middellange routes gaan compleet mee, zodat ze ook zonder bereik openen; hele lange alleen als verwijzing
+  const n = known.segs.reduce((a, s) => a + s.length, 0);
+  addMine({kind: 'known', name: known.name, km: known.km, r: known.r, ...(n < 40000 ? {segs: known.segs.map(s => s.map(r5))} : {})}, t => $('rstatus').textContent = t);
+};
+drawMine();
 $('rweg').onclick = () => { known = null; knownLayer.clearLayers(); $('ractions').hidden = true; [...$('routes').children].forEach(c => c.classList.remove('on')); showOnderweg(); };
 
 // ---------- GPX ----------
@@ -530,7 +620,11 @@ $('rgpx').onclick = () => known && gpx(known.name, known.segs, []);
 function setTab(t) {
   tab = t;
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  $('tab-plan').hidden = t !== 'plan'; $('tab-bekend').hidden = t !== 'bekend';
+  $('tab-plan').hidden = t !== 'plan'; $('tab-bekend').hidden = t !== 'bekend'; $('tab-mijn').hidden = t !== 'mijn';
+  if (t === 'bekend') { // de lijnen moeten zichtbaar zijn om ze aan te klikken
+    if (!map.hasLayer(trails)) trails.addTo(map);
+    if (!$('routes').children.length && !known && map.getZoom() >= 9) $('inbeeld').click();
+  }
   showOnderweg();
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
@@ -609,7 +703,7 @@ if (hash) {
   updateRoute().then(r => r && map.fitBounds(L.latLngBounds(r.line), {padding: [30, 30]}));
 } else {
   let r = null; try { r = JSON.parse(localStorage.getItem('wandel-route')); } catch (e) {}
-  if (r && r.line && pts.length > 1) { route = r; drawPts(); drawLine(); showRoute(); } else updateRoute();
+  if (r && r.line && pts.length > 1) { route = r; drawPts(); drawLine(); showRoute(); save(); } else updateRoute();
 }
 </script>
 </body>
