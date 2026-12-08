@@ -244,7 +244,9 @@ let pendingEnd = null; // eind gekozen voordat er een start is
 const fitPts = () => pts.length > 1 ? map.fitBounds(L.latLngBounds(pts), {padding: [40, 40], maxZoom: 14}) : map.setView(pts[0], 13);
 ac($('van'), it => {
   const p = {lat: it.lat, lng: it.lng};
-  if (pts.length) pts[0] = p; else pts = [p];
+  // een nieuw startpunt is een nieuwe route: oude punten gaan weg, behalve een eindpunt dat je zelf hebt ingevuld
+  const end = !$('loop').checked && $('naar').value && pts.length > 1 ? pts.at(-1) : null;
+  pts = end ? [p, end] : [p];
   if (pendingEnd && !$('loop').checked) pts.push(pendingEnd);
   pendingEnd = null; setTab('plan'); fitPts(); updateRoute();
 });
@@ -467,12 +469,12 @@ async function plan() {
   if (D < direct * 1.1) { D = Math.ceil(direct * 1.15); $('km').value = D; }
   const r = loop ? D / 2 / DET : Math.max(1.5, (D - direct) / 2 / DET + 1), dLat = r / 110.57, dLng = r / (111.32 * Math.cos(S.lat * rad));
   const s = Math.min(S.lat, E.lat) - dLat, n = Math.max(S.lat, E.lat) + dLat, w = Math.min(S.lng, E.lng) - dLng, e = Math.max(S.lng, E.lng) + dLng;
-  if ((n - s) * (e - w) > .8) return status('Dat gebied is te groot om in één keer op landmarks te doorzoeken. Kies een kortere afstand.', 1);
+  const tooBig = (n - s) * (e - w) > .8; // te groot om in één keer op landmarks te doorzoeken: dan de route zonder
   $('plan').disabled = $('ander').disabled = true; status('Landmarks zoeken…');
   try {
     let lmOk = true;
-    try { await loadLandmarks(s, w, n, e); } catch (err) { if (!loop) throw err; lmOk = false; } // een rondje kan ook zonder landmarks
-    const cand = shown().filter(l => l.lat > s && l.lat < n && l.lng > w && l.lng < e);
+    if (!tooBig) try { await loadLandmarks(s, w, n, e); } catch (err) { lmOk = false; } // een route kan ook zonder landmarks
+    const cand = tooBig ? [] : shown().filter(l => l.lat > s && l.lat < n && l.lng > w && l.lng < e);
     let found = 0;
     if (loop) {
       // zes lussen door het startpunt, elk een andere kant op. De routedienst rekent ze alle zes uit;
@@ -521,7 +523,7 @@ async function plan() {
     }
     if (route) {
       map.fitBounds(L.latLngBounds(route.line), {padding: [30, 30]});
-      status(found ? (loop ? loopMsg : '') : !lmOk ? 'De landmarkdienst reageert niet; dit is een rondje zonder landmarks.' : loop ? 'Geen landmarks in de buurt; dit is een rondje zonder.' : 'Geen landmarks gevonden binnen deze afstand; dit is de kale route.');
+      status(found ? (loop ? loopMsg : '') : tooBig ? `Route zonder landmarks: over ${Math.round(route.km)} km is het gebied te groot om in één keer te doorzoeken. Zoom in en gebruik "Toon landmarks in dit kaartbeeld".` : !lmOk ? 'De landmarkdienst reageert niet; dit is de route zonder landmarks.' : loop ? 'Geen landmarks in de buurt; dit is een rondje zonder.' : 'Geen landmarks gevonden binnen deze afstand; dit is de kale route.');
     }
   } catch (e) { status(e.message, 1); }
   $('plan').disabled = $('ander').disabled = false;
