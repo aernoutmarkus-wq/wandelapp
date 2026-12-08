@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Wandelen</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f5d43">
@@ -15,6 +15,7 @@
 <style>
 :root{--ink:#1f2a24;--mute:#66736b;--line:#dfe4dc;--bg:#f6f5ef;--card:#fff;--green:#2f5d43;--route:#c2410c;--known:#1d4ed8}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{display:flex;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
 #panel{width:340px;flex:none;overflow-y:auto;padding:14px 16px 24px;background:var(--bg);border-right:1px solid var(--line)}
@@ -29,16 +30,36 @@ button.primary{background:var(--green);border-color:var(--green);color:#fff;widt
 button:disabled{opacity:.5;cursor:default}
 .row{display:flex;gap:6px;align-items:center}
 .row.wrap{flex-wrap:wrap}
-.tabs{display:flex;margin:12px 0 4px;border:1px solid var(--line);border-radius:7px;overflow:hidden}
-.tabs button{flex:auto;padding:7px 4px;font-size:13px;white-space:nowrap;border:0;border-radius:0;background:var(--card);color:var(--mute)}
+.tabs,.seg{display:flex;margin:12px 0 4px;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg{margin:10px 0 8px}
+.tabs button,.seg button{flex:1 1 auto;padding:7px 4px;font-size:13px;white-space:nowrap;border:0;border-radius:0;background:var(--card);color:var(--mute)}
 .tabs button.on{background:var(--green);color:#fff}
+.seg button.on{background:#e3ebe2;color:var(--ink);font-weight:600}
+.chip{border-radius:16px;padding:5px 11px;font-variant-numeric:tabular-nums}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+#kms{gap:4px;flex-wrap:nowrap}
+#kms #km{width:58px;margin-left:2px}
+#hier{flex:none;width:38px;padding-left:0;padding-right:0;font-size:17px;line-height:1.2}
+#naarbox{margin-top:6px}
+#heeft>*,#routebits>*{margin-top:8px}
+#prof{display:block;width:100%;height:64px;background:var(--card);border:1px solid var(--line);border-radius:6px;touch-action:pan-y;cursor:crosshair}
+#profinfo{margin:3px 0 0;font-size:12px}
+#weer{margin:8px 0 0}
+details summary{cursor:pointer;color:var(--mute);font-size:13px;padding:4px 0}
+.tap button{display:block;width:100%;margin-top:5px}
+.tap button:first-child{margin-top:0}
+.me{width:16px;height:16px;margin:5px;border-radius:50%;background:#2563eb;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+#toast{display:none;position:fixed;z-index:1400;top:10px;left:10px;max-width:calc(100vw - 80px);padding:9px 13px;background:rgba(31,42,36,.93);color:#fff;border-radius:8px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none}
+#toast.err{background:#b42318}
+#toast.busy::before{content:"";display:inline-block;width:11px;height:11px;margin-right:8px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-1px}
+@keyframes spin{to{transform:rotate(360deg)}}
+body.volgt #toast{top:74px}
 label.chk{display:flex;gap:7px;align-items:center;padding:2px 0;cursor:pointer}
 .dot{width:10px;height:10px;border-radius:50%;flex:none;border:1px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 .hint{color:var(--mute);font-size:13px;margin:6px 0}
 #status{min-height:20px;margin:10px 0 0;color:var(--mute);font-size:13px}
 #status.err{color:#b42318}
 #stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:10px}
-#stats[hidden]{display:none}
 #stats div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 4px;text-align:center}
 #stats b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
 #stats span{display:block;line-height:1.2;font-size:10px;color:var(--mute)}
@@ -63,54 +84,75 @@ ol,ul{margin:4px 0 0;padding:0;list-style:none}
 .leaflet-popup-content{margin:10px 12px;font:13px/1.4 system-ui}
 .leaflet-popup-content button{margin-top:6px;padding:4px 8px}
 .ac{position:relative;flex:1;min-width:0}
-.ac+.ac{margin-top:6px}
 .ac ul{position:absolute;z-index:2000;left:0;right:0;top:100%;margin-top:2px;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.15);overflow:hidden}
 .ac li{padding:7px 9px;cursor:pointer;font-size:13px;border-top:1px solid var(--line)}
 .ac li:first-child{border-top:0}
 .ac li.on,.ac li:hover{background:#e8ece6}
 #volgbar{position:fixed;z-index:1500;top:10px;left:350px;display:flex;gap:10px;align-items:center;padding:8px 8px 8px 14px;background:var(--green);color:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.35);font-weight:600;font-variant-numeric:tabular-nums}
-#volgbar[hidden]{display:none}
 #volgnext{display:block;font-weight:400;font-size:12px}
 #volgbar.off{background:#b42318}
 #volgbar button{padding:4px 10px}
 #grip{display:none}
 @media(max-width:720px){
   body{flex-direction:column-reverse}
-  #panel{width:auto;max-height:46vh;border-right:0;border-top:1px solid var(--line);padding-top:6px}
-  #panel.min{max-height:44px;overflow:hidden}
-  #volgbar{left:10px;right:60px;justify-content:space-between}
-  #grip{display:block;width:100%;border:0;background:none;color:var(--mute);padding:2px;margin-bottom:4px}
+  body{font-size:15px}
+  #panel{width:auto;max-height:50vh;border-right:0;border-radius:14px 14px 0 0;box-shadow:0 -2px 10px rgba(0,0,0,.14);margin-top:-12px;z-index:1000;padding:0 14px calc(20px + env(safe-area-inset-bottom))}
+  #panel.min{max-height:calc(62px + env(safe-area-inset-bottom));overflow:hidden}
+  body.typing #panel{max-height:none;flex:1;margin-top:0;border-radius:0}
+  body.typing #map{flex:0 0 0;height:0}
+  #volgbar{left:10px;right:60px;justify-content:space-between;font-size:16px;padding:10px 10px 10px 14px}
+  #grip{display:block;width:100%;border:0;background:none;padding:8px 0 6px}
+  #grip i{display:block;width:44px;height:5px;border-radius:3px;background:#c3cbc1;margin:0 auto}
+  h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  input[type=text],input[type=number]{font-size:16px;padding:10px 11px}
+  button{padding:10px 13px}
+  button.primary{padding:13px}
+  .tabs button,.seg button{padding:10px 4px;font-size:14px}
+  .chip{padding:8px 13px}
+  #hier{width:46px}
+  label.chk{padding:6px 0}
+  .ac li{padding:12px 11px;font-size:15px}
+  .leaflet-popup-content button{padding:10px 12px}
+  #status{display:none}
+  #toast{display:block}
 }
 </style>
 </head>
 <body>
 <div id="panel">
-  <button id="grip" aria-label="Paneel in- of uitklappen">▾ ▴</button>
-  <h1>Wandelen</h1>
-  <form id="zoek" class="row"><div class="ac"><input type="text" id="plaats" placeholder="Ga naar plaats of gebied" autocomplete="off"></div><button>Zoek</button></form>
+  <button id="grip" aria-label="Paneel in- of uitklappen"><i></i></button>
+  <h1 id="kop">Wandelen</h1>
 
   <div class="tabs"><button data-tab="plan" class="on">Uitstippelen</button><button data-tab="bekend">Bekende routes</button><button data-tab="mijn">Bewaard</button></div>
 
   <section id="tab-plan">
-    <div class="ac"><input type="text" id="van" placeholder="Start: plaats of adres" autocomplete="off"></div>
-    <div class="ac"><input type="text" id="naar" placeholder="Eind: plaats of adres" autocomplete="off"></div>
-    <p class="hint">Kies een startpunt (zoek hierboven of klik op de kaart), vul de afstand in en laat een rondje maken. Meer punten klikken kan ook; sleep een punt om het te verplaatsen, klik erop om het te verwijderen.</p>
-    <label class="chk"><input type="checkbox" id="loop"> Rondwandeling, terug naar start</label>
-    <label class="chk"><input type="checkbox" id="onv" checked> Natuur en onverhard waar het kan</label>
-    <div class="row" style="margin-top:6px">Ongeveer <input type="number" id="km" min="2" max="120" value="15"> km</div>
-    <button class="primary" id="plan" style="margin-top:10px">Stippel uit langs landmarks</button>
-    <div class="row wrap" style="margin-top:6px"><button id="ander">Ander rondje</button><button id="bewaar">Bewaar</button><button id="undo">Laatste punt weg</button><button id="wis">Wissen</button><button id="gpx">GPX</button><button id="deel">Link</button></div>
-    <button id="volg" style="margin-top:6px;width:100%">Volg deze route met gps</button>
-    <button id="offl" style="margin-top:6px;width:100%">Zet de kaart langs deze route offline</button>
+    <div class="seg" id="mode"><button type="button" data-loop="1">Rondje</button><button type="button" data-loop="0">Van A naar B</button></div>
+    <input type="checkbox" id="loop" hidden>
+    <div class="row"><div class="ac"><input type="text" id="van" placeholder="Start: plaats of adres" autocomplete="off" enterkeyhint="search"></div><button type="button" id="hier" title="Start waar ik nu sta" aria-label="Start waar ik nu sta">◎</button></div>
+    <div class="ac" id="naarbox"><input type="text" id="naar" placeholder="Eind: plaats of adres" autocomplete="off" enterkeyhint="search"></div>
+    <div class="row wrap" id="kms" style="margin-top:8px"><button type="button" class="chip" data-km="5">5</button><button type="button" class="chip" data-km="10">10</button><button type="button" class="chip" data-km="15">15</button><button type="button" class="chip" data-km="20">20</button><button type="button" class="chip" data-km="25">25</button><input type="number" id="km" min="2" max="120" value="15" inputmode="numeric" aria-label="Afstand in km"> km</div>
+    <label class="chk" style="margin-top:6px"><input type="checkbox" id="onv" checked> Natuur en onverhard waar het kan</label>
+    <button class="primary" id="plan" style="margin-top:8px">Stippel uit langs landmarks</button>
     <div id="status"></div>
-    <div id="stats" hidden>
-      <div><b id="s-km"></b><span>km</span></div><div><b id="s-asc"></b><span>m stijgen</span></div>
-      <div><b id="s-tijd"></b><span>uur</span></div><div><b id="s-onv"></b><span>onverhard</span></div><div><b id="s-bos"></b><span>bos en groen</span></div>
+    <div id="heeft" hidden>
+      <div id="routebits">
+        <div id="stats">
+          <div><b id="s-km"></b><span>km</span></div><div><b id="s-asc"></b><span>m stijgen</span></div>
+          <div><b id="s-tijd"></b><span>uur</span></div><div><b id="s-onv"></b><span>onverhard</span></div><div><b id="s-bos"></b><span>bos en groen</span></div>
+        </div>
+        <div id="profbox"><svg id="prof" viewBox="0 0 300 60" preserveAspectRatio="none" aria-label="Hoogteprofiel"></svg><p class="hint" id="profinfo"></p></div>
+        <p class="hint" id="weer"></p>
+        <button class="primary" id="volg">Loop deze route met gps</button>
+      </div>
+      <div class="row wrap"><button id="ander">Ander rondje</button><button id="keer">Keer om</button><button id="bewaar">Bewaar</button><button id="wis">Wissen</button></div>
+      <details><summary>Meer: offline kaart, GPX, link</summary><div class="row wrap"><button id="offl">Kaart offline</button><button id="gpx">GPX</button><button id="deel">Link</button><button id="undo">Laatste punt weg</button></div></details>
     </div>
+    <p class="hint" id="uitleg">Typ een startplaats, tik op ◎ voor waar je nu staat, of tik op de kaart. Kies de afstand; de app zoekt het groenste rondje. Bijsturen: tik op de kaart of op een punt, of sleep een punt.</p>
   </section>
 
   <section id="tab-bekend" hidden>
-    <p class="hint">GR's, LAW's, E-paden en streekpaden. Klik op een gekleurde lijn op de kaart om die route te kiezen, of zoek op naam.</p>
+    <p class="hint">GR's, LAW's, E-paden en streekpaden. Tik op een gekleurde lijn op de kaart om die route te kiezen, of zoek op naam.</p>
+    <form id="zoek" class="row" style="margin-bottom:6px"><div class="ac"><input type="text" id="plaats" placeholder="Ga naar plaats of gebied" autocomplete="off" enterkeyhint="search"></div><button>Ga</button></form>
     <form id="rzoek" class="row"><input type="text" id="rq" placeholder="Naam of nummer, bv. GR 5"><button>Zoek</button></form>
     <button id="inbeeld" style="margin-top:6px;width:100%">Routes in dit kaartbeeld</button>
     <div id="rstatus" class="hint"></div>
@@ -135,6 +177,7 @@ ol,ul{margin:4px 0 0;padding:0;list-style:none}
   <p class="hint">Landmarks in en rond steden blijven buiten beeld.</p>
 </div>
 <div id="map"></div>
+<div id="toast" hidden></div>
 <div id="volgbar" hidden><span><span id="volgtxt"></span><small id="volgnext"></small></span><button id="stop">Stop</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -159,14 +202,18 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem('wandel') || '{}'); } catch (e) {}
 let pts = saved.pts || [];          // [{lat,lng,lm?}]
 let cats = saved.cats || {graf: 1, arch: 1, ruine: 1, gebouw: 1, natuur: 1};
-let route = null, known = null, tab = 'plan', seq = 0;
+let route = null, known = null, tab = 'plan', seq = 0, variant = 0, cands = [], candKey = '';
 const LM = new Map(), TOWNS = new Map();
 $('loop').checked = saved.loop !== false;
 if (saved.km) $('km').value = saved.km;
 if (saved.onv === false) $('onv').checked = false;
 function save() {
-  $('plan').textContent = `Maak een ${$('loop').checked ? 'rondje' : 'route'} van ${+$('km').value || 15} km`;
-  $('ander').textContent = $('loop').checked ? 'Ander rondje' : 'Andere route';
+  const loop = $('loop').checked;
+  $('plan').textContent = `Maak een ${loop ? 'rondje' : 'route'} van ${+$('km').value || 15} km`;
+  $('ander').textContent = (loop ? 'Ander rondje' : 'Andere route') + (cands.length > 1 ? ` (${variant % cands.length + 1}/${cands.length})` : '');
+  document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', (b.dataset.loop === '1') === loop));
+  document.querySelectorAll('#kms button').forEach(b => b.classList.toggle('on', +b.dataset.km === +$('km').value));
+  $('naarbox').hidden = loop; $('heeft').hidden = !pts.length; $('uitleg').hidden = !!route;
   try {
     const c = map.getCenter();
     localStorage.setItem('wandel', JSON.stringify({pts: pts.map(p => ({lat: p.lat, lng: p.lng})), cats, loop: $('loop').checked, onv: $('onv').checked, km: +$('km').value, view: [c.lat, c.lng, map.getZoom()]}));
@@ -194,7 +241,13 @@ let here;
 map.on('locationfound', e => { if (here) here.remove(); here = L.circleMarker(e.latlng, {radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1, interactive: false}).addTo(map); });
 map.on('locationerror', () => status('Je locatie is niet beschikbaar.', 1));
 
-function status(t, err) { $('status').textContent = t || ''; $('status').className = err ? 'err' : ''; }
+let toastT;
+function status(t, err) { // in het paneel, en op de telefoon als melding over de kaart (het paneel is daar vaak dicht)
+  $('status').textContent = t || ''; $('status').className = err ? 'err' : '';
+  const el = $('toast'), busy = /…( \d+%)?$/.test(t || '');
+  clearTimeout(toastT); el.hidden = !t; el.textContent = t || ''; el.className = err ? 'err' : busy ? 'busy' : '';
+  if (t && !busy) toastT = setTimeout(() => el.hidden = true, err ? 8000 : 6000);
+}
 
 // ---------- routepunten ----------
 function drawPts() {
@@ -203,12 +256,45 @@ function drawPts() {
     const m = L.marker(p, {draggable: watch === null, icon: L.divIcon({className: '', iconSize: [22, 22], html: `<div class="pt ${i ? '' : 's'}">${i ? i : 'S'}</div>`})}).addTo(ptLayer);
     const stale = () => { if (!i) $('van').value = ''; if (i && i === pts.length - 1) $('naar').value = ''; }; // de naam in het veld klopt dan niet meer
     m.on('dragend', () => { const ll = m.getLatLng(); stale(); pts[i] = {lat: ll.lat, lng: ll.lng}; updateRoute(); });
-    m.on('click', () => { if (watch !== null) return; stale(); pts.splice(i, 1); updateRoute(); });
+    m.on('click', () => { if (watch !== null) return; menu(p, [[i ? 'Haal dit punt weg' : 'Haal het startpunt weg', () => { stale(); pts.splice(i, 1); }]]); });
   });
 }
-map.on('click', e => { if (watch !== null) return; /* tijdens het volgen verandert een tik op de kaart niets */ if (tab === 'bekend') return pickKnown(e.latlng); if (tab !== 'plan') return; pts.push({lat: e.latlng.lat, lng: e.latlng.lng}); updateRoute(); });
-$('loop').onchange = $('onv').onchange = () => updateRoute();
+// Een tik op de kaart verandert niet meteen de route (op een telefoon tik je snel mis): eerst een klein menu.
+function menu(ll, items) {
+  const d = document.createElement('div'); d.className = 'tap';
+  for (const [t, f] of items) { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { map.closePopup(); f(); updateRoute(); }; d.appendChild(b); }
+  L.popup({closeButton: false, offset: [0, -4], minWidth: 150}).setLatLng(ll).setContent(d).openOn(map);
+}
+// een punt op de goedkoopste plek in de bestaande volgorde zetten
+function insert(p) {
+  const P = $('loop').checked && pts.length > 1 ? [...pts, pts[0]] : pts; let best = pts.length, add = Infinity;
+  for (let i = 0; i + 1 < P.length; i++) { const a = dist(P[i], p) + dist(p, P[i + 1]) - dist(P[i], P[i + 1]); if (a < add) { add = a; best = i + 1; } }
+  pts.splice(best, 0, p);
+}
+let hadPopup = false;
+map.on('preclick', () => hadPopup = !!(map._popup && map._popup.isOpen())); // een tik naast een open menu sluit alleen dat menu
+map.on('click', e => {
+  if (hadPopup || watch !== null) return; // tijdens het volgen verandert een tik op de kaart niets
+  if (tab === 'bekend') return pickKnown(e.latlng);
+  if (tab !== 'plan') return;
+  const p = {lat: e.latlng.lat, lng: e.latlng.lng}, loop = $('loop').checked;
+  if (!pts.length) { pts.push(p); $('van').value = ''; return updateRoute(); }
+  menu(p, [
+    !loop && [pts.length > 1 ? 'Loop door tot hier' : 'Eind hier', () => { $('naar').value = ''; pts.push(p); }],
+    (loop || pts.length > 1) && ['Via dit punt', () => insert(p)],
+    ['Start hier', () => { $('van').value = ''; pts[0] = p; }],
+  ].filter(Boolean));
+});
+$('onv').onchange = () => updateRoute();
 $('km').onchange = save;
+document.querySelectorAll('#mode button').forEach(b => b.onclick = () => { $('loop').checked = b.dataset.loop === '1'; updateRoute(); });
+document.querySelectorAll('#kms button').forEach(b => b.onclick = () => { $('km').value = b.dataset.km; save(); });
+$('keer').onclick = () => { // dezelfde route, andere kant op
+  if (pts.length < 2) return;
+  pts = $('loop').checked ? [pts[0], ...pts.slice(1).reverse()] : pts.reverse();
+  if (!$('loop').checked) [$('van').value, $('naar').value] = [$('naar').value, $('van').value];
+  updateRoute();
+};
 $('undo').onclick = () => { pts.pop(); $('naar').value = ''; if (!pts.length) $('van').value = ''; updateRoute(); };
 $('wis').onclick = () => { pts = []; pendingEnd = null; $('van').value = $('naar').value = ''; updateRoute(); status(''); };
 
@@ -240,7 +326,7 @@ function ac(inp, onPick) {
   const ul = document.createElement('ul'); ul.hidden = true; inp.parentNode.appendChild(ul);
   let items = [], sel = -1, timer, n = 0, lastQ = '';
   const close = () => { ul.hidden = true; sel = -1; };
-  const pick = i => { const it = items[i]; if (!it) return; inp.value = it.label; lastQ = it.label; close(); onPick(it); };
+  const pick = i => { const it = items[i]; if (!it) return; inp.value = it.label; lastQ = it.label; close(); inp.blur(); onPick(it); };
   const draw = () => {
     ul.innerHTML = '';
     items.forEach((it, i) => { const li = document.createElement('li'); li.textContent = it.label; if (i === sel) li.className = 'on'; li.onmousedown = e => { e.preventDefault(); pick(i); }; ul.appendChild(li); });
@@ -269,14 +355,23 @@ function ac(inp, onPick) {
 }
 let pendingEnd = null; // eind gekozen voordat er een start is
 const fitPts = () => pts.length > 1 ? map.fitBounds(L.latLngBounds(pts), {padding: [40, 40], maxZoom: 14}) : map.setView(pts[0], 13);
-ac($('van'), it => {
-  const p = {lat: it.lat, lng: it.lng};
+function setStart(p) {
   // een nieuw startpunt is een nieuwe route: oude punten gaan weg, behalve een eindpunt dat je zelf hebt ingevuld
   const end = !$('loop').checked && $('naar').value && pts.length > 1 ? pts.at(-1) : null;
   pts = end ? [p, end] : [p];
   if (pendingEnd && !$('loop').checked) pts.push(pendingEnd);
   pendingEnd = null; setTab('plan'); fitPts(); updateRoute();
-});
+}
+ac($('van'), it => setStart({lat: it.lat, lng: it.lng}));
+$('hier').onclick = () => { // start waar je nu staat
+  if (!navigator.geolocation) return status('Dit apparaat geeft geen locatie.', 1);
+  status('Locatie zoeken…');
+  navigator.geolocation.getCurrentPosition(pos => { status(''); $('van').value = 'Waar ik nu sta'; setStart({lat: pos.coords.latitude, lng: pos.coords.longitude}); },
+    e => status(e.code === 1 ? 'Geen toestemming voor je locatie. Sta die toe in de instellingen van je browser.' : 'Je locatie is niet beschikbaar.', 1), {enableHighAccuracy: true, timeout: 15000, maximumAge: 30000});
+};
+// op de telefoon: tijdens het typen krijgt het paneel het hele scherm, zodat de suggesties boven het toetsenbord blijven
+$('panel').addEventListener('focusin', e => { if (e.target.type === 'text' && innerWidth <= 720) { $('panel').classList.remove('min'); document.body.classList.add('typing'); } });
+$('panel').addEventListener('focusout', () => { if (document.body.classList.contains('typing')) { document.body.classList.remove('typing'); map.invalidateSize({animate: false}); } });
 ac($('naar'), it => {
   const p = {lat: it.lat, lng: it.lng};
   $('loop').checked = false; // een eindpunt en een rondje gaan niet samen
@@ -340,20 +435,67 @@ function drawLine() {
   lineLayer.clearLayers();
   L.polyline(route.line, {color: '#fff', weight: 7, opacity: .8, interactive: false}).addTo(lineLayer);
   L.polyline(route.line, {color: '#c2410c', weight: 4, interactive: false}).addTo(lineLayer);
+  // pijltjes: welke kant loop je op
+  const c = cum(route.line), step = Math.max(.6, route.km / 12);
+  for (let at = step / 2, i = 0; at < c.at(-1); at += step) {
+    while (c[i + 1] < at) i++;
+    const a = route.line[i], b = route.line[Math.min(i + 3, route.line.length - 1)], brg = Math.atan2((b[1] - a[1]) * Math.cos(a[0] * rad), b[0] - a[0]) / rad;
+    L.marker([a[0], a[1]], {interactive: false, keyboard: false, zIndexOffset: -1000, icon: L.divIcon({className: '', iconSize: [14, 14], html: `<svg width="14" height="14" viewBox="0 0 12 12" style="transform:rotate(${brg.toFixed(0)}deg)"><path d="M6 .8l4.4 10L6 8.2l-4.4 2.6z" fill="#fff" stroke="#c2410c" stroke-width="1.3" stroke-linejoin="round"/></svg>`})}).addTo(lineLayer);
+  }
 }
+const cum = line => { const c = [0]; for (let i = 1; i < line.length; i++) c.push(c[i - 1] + dist({lat: line[i - 1][0], lng: line[i - 1][1]}, {lat: line[i][0], lng: line[i][1]})); return c; }; // km vanaf de start, per punt van de lijn
+const hm = u => { const m = Math.round(u * 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
 // de berekende lijn blijft bewaard, zodat hij er ook zonder bereik nog is
 function keep(r) { try { r ? localStorage.setItem('wandel-route', JSON.stringify(r)) : localStorage.removeItem('wandel-route'); } catch (e) {} }
 function showRoute() {
-  $('stats').hidden = !route;
+  $('routebits').hidden = !route; $('uitleg').hidden = !!route; $('heeft').hidden = !pts.length;
+  $('kop').textContent = route ? `${route.km.toFixed(1).replace('.', ',')} km · ${hm(route.uur)} uur · ${Math.round(route.soft * 100)}% onverhard` : 'Wandelen';
+  drawProfile(); weer();
   if (route) {
     $('s-km').textContent = route.km.toFixed(1).replace('.', ',');
     $('s-asc').textContent = Math.round(route.asc);
-    const h = Math.floor(route.uur), m = Math.round((route.uur - h) * 60);
-    $('s-tijd').textContent = h + ':' + String(m).padStart(2, '0');
+    $('s-tijd').textContent = hm(route.uur);
     $('s-onv').textContent = Math.round(route.soft * 100) + '%';
     $('s-bos').textContent = route.bos != null ? Math.round(route.bos * 100) + '%' : '–';
   }
   showOnderweg();
+}
+// hoogteprofiel; met je vinger erlangs zie je op de kaart waar je dan bent
+let prof = null; const profMark = L.layerGroup().addTo(map);
+function drawProfile() {
+  const line = route && route.line;
+  prof = null; profMark.clearLayers(); $('profbox').hidden = !line || line[0][2] == null;
+  if ($('profbox').hidden) return;
+  const c = cum(line), e = line.map(p => p[2] ?? line[0][2]), lo = Math.min(...e), top = Math.max(...e), hi = Math.max(top, lo + 40), n = Math.max(1, Math.floor(line.length / 250));
+  let d = '';
+  for (let i = 0; i < line.length; i += n) d += `L${(c[i] / c.at(-1) * 300).toFixed(1)} ${(56 - (e[i] - lo) / (hi - lo) * 50).toFixed(1)}`;
+  $('prof').innerHTML = `<path d="M0 60${d}L300 60Z" fill="#2f5d43" fill-opacity=".22"/><path d="M${d.slice(1)}" fill="none" stroke="#2f5d43" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  prof = {c, e, line, txt: `Hoogte: van ${Math.round(lo)} tot ${Math.round(top)} m. Veeg over het profiel om de plek op de kaart te zien.`};
+  $('profinfo').textContent = prof.txt;
+}
+$('prof').onpointermove = $('prof').onpointerdown = ev => {
+  if (!prof) return;
+  const b = $('prof').getBoundingClientRect(), at = Math.max(0, Math.min(1, (ev.clientX - b.left) / b.width)) * prof.c.at(-1);
+  let i = 0; while (i + 1 < prof.c.length && prof.c[i] < at) i++;
+  profMark.clearLayers(); L.circleMarker([prof.line[i][0], prof.line[i][1]], {radius: 8, color: '#fff', weight: 2, fillColor: '#2f5d43', fillOpacity: 1, interactive: false}).addTo(profMark);
+  $('profinfo').textContent = `${prof.c[i].toFixed(1).replace('.', ',')} km · ${Math.round(prof.e[i])} m hoog`;
+};
+$('prof').onpointerleave = () => { profMark.clearLayers(); if (prof) $('profinfo').textContent = prof.txt; };
+// weer en daglicht bij het startpunt (Open-Meteo): haal je het voor donker
+let weerKey = '', weerData = null;
+async function weer() {
+  const el = $('weer');
+  if (!route) return el.textContent = '';
+  const p = route.line[0], key = p[0].toFixed(1) + ',' + p[1].toFixed(1) + '|' + new Date().toDateString();
+  if (key !== weerKey) {
+    weerKey = key; weerData = null; el.textContent = '';
+    try { const d = (await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p[0].toFixed(2)}&longitude=${p[1].toFixed(2)}&daily=sunrise,sunset,temperature_2m_max,precipitation_probability_max&timezone=auto&forecast_days=2`, {signal: AbortSignal.timeout(6000)})).json()).daily; if (key === weerKey) weerData = d; } catch (e) {}
+  }
+  const d = weerData; if (!d || !d.sunset || !route) return;
+  const t = x => x.slice(11, 16), dag = i => `${Math.round(d.temperature_2m_max[i])}°, ${d.precipitation_probability_max[i] ?? 0}% kans op regen`;
+  const uiterlijk = new Date(new Date(d.sunset[0]) - route.uur * 36e5), f = x => String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0');
+  el.textContent = Date.now() < uiterlijk ? `Vandaag ${dag(0)}. Zon onder om ${t(d.sunset[0])}; vertrek voor ${f(uiterlijk)} en je bent voor donker binnen.`
+    : `Vandaag haal je dit niet meer voor donker (zon onder om ${t(d.sunset[0])}). Morgen: ${dag(1)}, licht van ${t(d.sunrise[1])} tot ${t(d.sunset[1])}.`;
 }
 
 // ---------- landmarks (OpenStreetMap via Overpass) ----------
@@ -419,13 +561,7 @@ function drawLms() {
       .bindPopup(`<b>${esc(l.name)}</b><br>${esc(l.type)}${wiki}<br><button onclick="addLm('${l.id}')">Via dit punt</button>`).addTo(lmLayer);
   }
 }
-// goedkoopste plek in de bestaande volgorde
-function addLm(id) {
-  const l = LM.get(id), p = {lat: l.lat, lng: l.lng, lm: id}, P = $('loop').checked && pts.length > 1 ? [...pts, pts[0]] : pts;
-  let best = pts.length, add = Infinity;
-  for (let i = 0; i + 1 < P.length; i++) { const a = dist(P[i], p) + dist(p, P[i + 1]) - dist(P[i], P[i + 1]); if (a < add) { add = a; best = i + 1; } }
-  pts.splice(best, 0, p); map.closePopup(); setTab('plan'); updateRoute();
-}
+function addLm(id) { const l = LM.get(id); insert({lat: l.lat, lng: l.lng, lm: id}); map.closePopup(); setTab('plan'); updateRoute(); }
 Object.entries(CATS).forEach(([k, c]) => {
   const l = document.createElement('label'); l.className = 'chk';
   l.innerHTML = `<input type="checkbox" ${cats[k] ? 'checked' : ''}><span class="dot" style="background:${c.c}"></span>${c.n}`;
@@ -589,7 +725,6 @@ async function settle() {
   for (let i = 0; i < 3 && despur(pts, route.line, $('loop').checked); i++) if (!await updateRoute(true)) return false;
   return true;
 }
-let variant = 0, cands = [], candKey = '';
 $('plan').onclick = () => { variant = 0; plan(); };
 $('ander').onclick = () => { variant++; plan(); };
 const span = P => P.slice(1).reduce((a, p, i) => a + dist(P[i], p), 0); // hemelsbrede lengte door de punten
@@ -816,10 +951,12 @@ function setTab(t) {
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 $('zoek').onsubmit = e => { e.preventDefault(); goPlaats(); };
-$('grip').onclick = () => { $('panel').classList.toggle('min'); setTimeout(() => map.invalidateSize(), 50); };
+$('grip').onclick = $('kop').onclick = () => { $('panel').classList.toggle('min'); setTimeout(() => map.invalidateSize(), 50); };
 
 // ---------- route volgen met gps ----------
-let watch = null, lock = null, follow = true, lastAlong = 0, acc = null;
+let watch = null, lock = null, follow = true, lastAlong = 0, acc = null, hdg = null, prevFix = null, offN = 0, wasOff = false, told = new Set(), arrived = false;
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const hereIcon = h => L.divIcon({className: '', iconSize: [26, 26], html: h == null ? '<div class="me"></div>' : `<svg width="26" height="26" viewBox="0 0 26 26" style="transform:rotate(${Math.round(h)}deg)"><path d="M13 2l8 20-8-5-8 5z" fill="#2563eb" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`});
 const fmtKm = k => k.toFixed(1).replace('.', ',') + ' km';
 // [afstand tot de lijn, km langs de lijn, totale lengte]
 function progress(p) {
@@ -842,16 +979,28 @@ function onFix(pos) {
   const p = {lat: pos.coords.latitude, lng: pos.coords.longitude};
   if (acc) acc.setLatLng(p).setRadius(pos.coords.accuracy); else acc = L.circle(p, {radius: pos.coords.accuracy, color: '#2563eb', weight: 1, fillOpacity: .1, interactive: false}).addTo(map);
   if (here) here.remove();
-  here = L.circleMarker(p, {radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1, interactive: false}).addTo(map);
+  // looprichting: van de gps als je loopt, anders uit de vorige plek
+  const c = pos.coords;
+  if (c.heading != null && !isNaN(c.heading) && c.speed > .4) hdg = c.heading;
+  else if (prevFix && dist(prevFix, p) > .012) hdg = (Math.atan2((p.lng - prevFix.lng) * Math.cos(p.lat * rad), p.lat - prevFix.lat) / rad + 360) % 360;
+  if (!prevFix || dist(prevFix, p) > .012) prevFix = p;
+  here = L.marker(p, {icon: hereIcon(hdg), interactive: false, keyboard: false, zIndexOffset: 1000}).addTo(map);
   if (follow) map.setView(p, Math.max(map.getZoom(), 16));
-  const r = progress(p), off = r && r[0] > .05;
+  const r = progress(p);
+  offN = r && r[0] > .05 ? offN + 1 : 0; // twee metingen op rij, anders trilt hij bij elke gps-hik
+  const off = r && offN >= 2;
+  if (!!off !== wasOff) { wasOff = !!off; buzz(off ? [250, 120, 250] : 80); }
+  const rest = r ? Math.max(0, r[2] - r[1]) : 0, own = !(tab === 'bekend' && known), er = r && !off && own && rest < .04 && r[1] > .3;
+  if (er && !arrived) { arrived = true; buzz([400, 150, 400]); }
   $('volgbar').classList.toggle('off', !!off);
   $('volgtxt').textContent = !r ? 'Geen route om te volgen.'
     : off ? `${r[0] < 1 ? Math.round(r[0] * 100) * 10 + ' m' : fmtKm(r[0])} van de route`
     : tab === 'bekend' && known ? 'Op de route'
-    : `Nog ${fmtKm(Math.max(0, r[2] - r[1]))} · ${fmtKm(r[1])} gelopen`;
+    : er ? `Je bent er. ${fmtKm(r[2])} gelopen.`
+    : `Nog ${fmtKm(rest)} · ${hm(rest / 4.5)} uur`;
   // de eerstvolgende landmark uit het overzicht
   const nx = r && !off && !(tab === 'bekend' && known) && route && (route.stops || []).find(s => s.km > r[1] - .05), to = nx ? nx.km - r[1] : 0;
+  if (nx && to < .08 && !told.has(nx.id)) { told.add(nx.id); buzz(150); }
   $('volgnext').textContent = nx ? `${nx.name} ${to < .05 ? 'is hier' : 'over ' + (to < 1 ? Math.round(to * 100) * 10 + ' m' : fmtKm(to))}` : '';
 }
 async function wake() { try { lock = await navigator.wakeLock.request('screen'); } catch (e) {} } // scherm aan houden
@@ -860,14 +1009,14 @@ function startFollow() {
   if (!activeLines().length) return say('Er is nog geen route om te volgen.');
   if (!navigator.geolocation) return say('Dit apparaat geeft geen locatie.');
   if (watch !== null) return;
-  follow = true; lastAlong = 0;
+  follow = true; lastAlong = 0; hdg = prevFix = null; offN = 0; wasOff = arrived = false; told = new Set(); document.body.classList.add('volgt');
   $('volgbar').hidden = false; $('volgbar').classList.remove('off'); $('volgtxt').textContent = 'Locatie zoeken…';
   watch = navigator.geolocation.watchPosition(onFix, e => { $('volgtxt').textContent = e.code === 1 ? 'Geen toestemming voor je locatie.' : 'Nog geen gps-signaal.'; }, {enableHighAccuracy: true, maximumAge: 5000, timeout: 30000});
   wake(); drawPts(); nativeZoom(15);
   if (innerWidth <= 720) { $('panel').classList.add('min'); setTimeout(() => map.invalidateSize(), 50); }
 }
 function stopFollow() {
-  navigator.geolocation.clearWatch(watch); watch = null; $('volgbar').hidden = true;
+  navigator.geolocation.clearWatch(watch); watch = null; $('volgbar').hidden = true; document.body.classList.remove('volgt');
   if (lock) lock.release().catch(() => {}); lock = null;
   if (acc) { acc.remove(); acc = null; }
   drawPts(); nativeZoom(0);
